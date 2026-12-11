@@ -1,14 +1,19 @@
 import dotenv from 'dotenv';
 import { Sequelize } from 'sequelize';
+import pg from 'pg';
 
 dotenv.config();
 
+// On Vercel each function instance keeps only a couple of connections (Supabase's pooler does the rest).
+const onVercel = Boolean(process.env.VERCEL);
+
 const sequelize = new Sequelize(process.env.DATABASE_URL, {
   dialect: 'postgres',
+  dialectModule: pg, // tell Vercel's bundler to include pg
   logging: false,
   pool: {
-    max: 5,
-    min: 1,
+    max: onVercel ? 2 : 5,
+    min: onVercel ? 0 : 1,
     idle: 30000,
     acquire: 30000
   }
@@ -50,6 +55,9 @@ export async function initDB() {
 
   await sequelize.authenticate();
   console.log('Connection established successfully.');
+
+  // On Vercel only connect: run the server locally once to sync tables after a model change.
+  if (onVercel) return;
 
   await dropAppWideUniqueRules();
   await sequelize.sync({ alter: true });

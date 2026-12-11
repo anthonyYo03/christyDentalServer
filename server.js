@@ -35,13 +35,21 @@ app.use("/api/outcomes", outcomeRoutes);
 app.use("/api/incomes", incomeRoutes);
 app.use("/api/shares", shareRoutes);
 
-try {
-  console.log('Connecting to database...');
+// On Vercel the app runs as a serverless function: Vercel calls the exported app,
+// so we only connect to the database here and never call app.listen or process.exit.
+if (process.env.VERCEL) {
   await initDB();
-  console.log('Database connected!');
-  const PORT = process.env.PORT || 5000;
-  app.listen(PORT,() => console.log(`Server running on port ${PORT}`));
-} catch (err) {
-  console.error('Startup error:', err);
-  process.exit(1);
+} else {
+  try {
+    console.log('Connecting to database...');
+    await initDB();
+    console.log('Database connected!');
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT,() => console.log(`Server running on port ${PORT}`));
+  } catch (err) {
+    console.error('Startup error:', err);
+    process.exit(1);
+  }
 }
+
+export default app;
